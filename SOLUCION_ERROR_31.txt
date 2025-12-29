@@ -1,0 +1,431 @@
+═══════════════════════════════════════════════════════════════
+  SOLUCIÓN: Error code 31 - SetCommState
+═══════════════════════════════════════════════════════════════
+
+❌ ERROR: "Open (SetCommState): Unknown error code 31"
+
+Este error significa que Windows no puede configurar el puerto COM.
+Es uno de los errores más comunes al trabajar con puertos seriales.
+
+═══════════════════════════════════════════════════════════════
+🔧 SOLUCIONES (En orden de prioridad)
+═══════════════════════════════════════════════════════════════
+
+1️⃣  CERRAR OTROS PROGRAMAS QUE USEN EL PUERTO ⭐ (MÁS COMÚN)
+───────────────────────────────────────────────────────────────
+   Los siguientes programas pueden estar usando el puerto:
+   
+   ✓ Hyperterminal / PuTTY / Tera Term / Hercules
+   ✓ Arduino IDE (Serial Monitor)
+   ✓ Otra instancia de esta API o server.js
+   ✓ Software del fabricante de la báscula
+   ✓ Drivers USB-Serial antiguos
+   ✓ Aplicaciones de diagnóstico serial
+   ✓ TeamViewer / AnyDesk (en algunos casos)
+   
+   ACCIÓN:
+   a) Cerrar TODOS estos programas
+   b) Abrir Administrador de Tareas (Ctrl+Shift+Esc)
+   c) Buscar procesos: node.exe, arduino, putty, hypertrm
+   d) Finalizar todos los procesos relacionados
+   e) Reiniciar la API: npm start
+
+   💡 TIP: Si tiene otra instancia de node corriendo:
+      taskkill /F /IM node.exe
+      npm start
+
+
+2️⃣  VERIFICAR QUE EL PUERTO EXISTE Y ESTÁ DISPONIBLE
+───────────────────────────────────────────────────────────────
+   a) Presionar Windows + X
+   b) Seleccionar "Administrador de Dispositivos"
+   c) Expandir "Puertos (COM y LPT)"
+   d) Verificar que aparece el puerto (ej: COM4)
+   
+   ¿QUÉ BUSCAR?
+   ✓ USB Serial Port (COM3)
+   ✓ Prolific USB-to-Serial (COM4)
+   ✓ Communications Port (COM5)
+   ✓ CH340 / CH341 USB Serial
+   
+   Si NO aparece el puerto:
+   ───────────────────────
+   a) Reconectar el cable USB
+   b) Probar otro puerto USB de la PC
+   c) Verificar que la báscula esté encendida
+   d) Instalar/actualizar drivers USB-Serial
+   
+   Si aparece con signo de exclamación (⚠️):
+   ────────────────────────────────────────
+   a) Click derecho en el puerto
+   b) "Actualizar controlador"
+   c) "Buscar automáticamente software de controlador actualizado"
+   d) O descargar drivers del fabricante
+
+
+3️⃣  EJECUTAR COMO ADMINISTRADOR
+───────────────────────────────────────────────────────────────
+   Windows puede bloquear el acceso al puerto por permisos.
+   
+   ACCIÓN:
+   a) Cerrar PowerShell/CMD actual
+   b) Click derecho en PowerShell/CMD
+   c) Seleccionar "Ejecutar como Administrador"
+   d) Navegar a carpeta: cd c:\Servicios\API_Bascula
+   e) Ejecutar: npm start
+   
+   O usar el archivo batch:
+   a) Click derecho en iniciar_bascula.bat
+   b) "Ejecutar como Administrador"
+
+
+4️⃣  PROBAR DIFERENTES BAUDRATES AUTOMÁTICAMENTE
+───────────────────────────────────────────────────────────────
+   El baudRate incorrecto puede causar el error 31.
+   
+   OPCIÓN A: Activar auto-detección en server.js
+   ────────────────────────────────────────────
+   const CONFIG_BASCULA = {
+     autoDetectarBaudRate: true  ← Cambiar a true
+   };
+   
+   Reiniciar: npm start
+   
+   OPCIÓN B: Probar manualmente vía API
+   ────────────────────────────────────────────
+   Una vez iniciada la API (si funciona):
+   POST http://localhost:3001/api/bascula/probar-baudrates
+   
+   OPCIÓN C: Probar valores comunes manualmente
+   ────────────────────────────────────────────
+   En server.js, probar en este orden:
+   - 9600  (más común)
+   - 4800  (básculas antiguas)
+   - 19200 (básculas modernas)
+   - 38400 (industriales)
+   - 2400  (muy antiguas)
+
+
+5️⃣  REINICIAR PUERTO USB Y SISTEMA
+───────────────────────────────────────────────────────────────
+   a) Desconectar el cable USB de la báscula
+   b) Esperar 10 segundos
+   c) Reconectar el cable USB
+   d) Esperar a que Windows reconozca el dispositivo
+   e) Iniciar la API: npm start
+   
+   Si persiste:
+   ─────────────
+   a) Reiniciar la computadora
+   b) Reconectar la báscula
+   c) Iniciar la API
+
+
+6️⃣  VERIFICAR Y ACTUALIZAR DRIVERS USB-SERIAL
+───────────────────────────────────────────────────────────────
+   Muchas básculas usan chips USB-Serial como:
+   - Prolific PL2303
+   - FTDI FT232
+   - CH340 / CH341
+   - CP210x (Silicon Labs)
+   
+   ACCIÓN:
+   a) Identificar el chip en Administrador de Dispositivos
+   b) Buscar drivers en:
+      - Prolific: http://www.prolific.com.tw/
+      - FTDI: https://ftdichip.com/drivers/
+      - CH340: Buscar "CH340 driver" en Google
+   c) Desinstalar driver antiguo
+   d) Instalar driver nuevo
+   e) Reiniciar computadora
+
+
+7️⃣  VERIFICAR QUE NO HAYA CONFLICTO DE PUERTOS
+───────────────────────────────────────────────────────────────
+   a) Ir a Administrador de Dispositivos
+   b) Ver → Mostrar dispositivos ocultos
+   c) Expandir "Puertos (COM y LPT)"
+   d) Si hay dispositivos "fantasma" (en gris):
+      - Click derecho
+      - "Desinstalar dispositivo"
+      - Marcar "Eliminar software de controlador"
+   e) Reiniciar Windows
+   f) Reconectar báscula
+
+
+8️⃣  USAR LA HERRAMIENTA DE DIAGNÓSTICO INTEGRADA
+───────────────────────────────────────────────────────────────
+   La API incluye herramientas para diagnosticar:
+   
+   a) Listar puertos disponibles:
+      GET http://localhost:3001/api/bascula/puertos
+      
+   b) Ver datos RAW que llegan:
+      GET http://localhost:3001/api/bascula/debug
+      
+   c) Cambiar configuración en tiempo real:
+      POST http://localhost:3001/api/bascula/configurar
+      {
+        "path": "COM5",
+        "baudRate": 4800
+      }
+
+
+9️⃣  VERIFICAR CONFIGURACIÓN EN SERVER.JS
+───────────────────────────────────────────────────────────────
+   Verificar que la configuración sea correcta:
+   
+   const CONFIG_BASCULA = {
+     puerto: 'COM4',       ← ¿Es el puerto correcto?
+     baudRate: 9600,       ← ¿Es la velocidad correcta?
+     dataBits: 8,          ← Generalmente 8
+     parity: 'none',       ← Generalmente 'none'
+     stopBits: 1           ← Generalmente 1
+   };
+   
+   Consultar el manual de su báscula para valores correctos.
+
+
+🔟  VERIFICAR ANTIVIRUS O FIREWALL
+───────────────────────────────────────────────────────────────
+   Algunos antivirus bloquean el acceso a puertos COM.
+   
+   ACCIÓN:
+   a) Desactivar temporalmente el antivirus
+   b) Probar la API
+   c) Si funciona, agregar excepción para:
+      - node.exe
+      - La carpeta c:\Servicios\API_Bascula
+   d) Reactivar antivirus
+
+═══════════════════════════════════════════════════════════════
+📊 DIAGNÓSTICO PASO A PASO
+═══════════════════════════════════════════════════════════════
+
+1. ¿Aparece el puerto en Administrador de Dispositivos?
+   ├─ NO  → Problema de hardware/drivers (ver solución 2 y 6)
+   └─ SÍ  → Continuar
+
+2. ¿Hay otros programas que puedan usar el puerto?
+   ├─ SÍ  → Cerrarlos todos (ver solución 1)
+   └─ NO  → Continuar
+
+3. ¿Está ejecutando como Administrador?
+   ├─ NO  → Ejecutar como Administrador (ver solución 3)
+   └─ SÍ  → Continuar
+
+4. ¿El baudRate es correcto?
+   ├─ NO SÉ  → Usar auto-detección (ver solución 4)
+   └─ SÍ     → Continuar
+
+5. ¿El cable USB está bien conectado?
+   ├─ NO  → Reconectar (ver solución 5)
+   └─ SÍ  → Contactar soporte
+
+═══════════════════════════════════════════════════════════════
+🎯 SOLUCIÓN RÁPIDA (CHECKLIST)
+═══════════════════════════════════════════════════════════════
+
+☐ Cerrar Arduino IDE, PuTTY, Hyperterminal
+☐ Finalizar todos los procesos node.exe
+☐ Verificar puerto en Administrador de Dispositivos
+☐ Desconectar y reconectar cable USB
+☐ Ejecutar CMD/PowerShell como Administrador
+☐ Configurar autoDetectarBaudRate: true
+☐ Actualizar drivers USB-Serial
+☐ Reiniciar computadora
+☐ Probar otro puerto USB
+☐ Desactivar temporalmente antivirus
+
+═══════════════════════════════════════════════════════════════
+💡 COMANDOS ÚTILES
+═══════════════════════════════════════════════════════════════
+
+Finalizar todos los procesos node:
+  taskkill /F /IM node.exe
+
+Ver procesos node activos:
+  tasklist | findstr node
+
+Listar puertos COM desde PowerShell:
+  [System.IO.Ports.SerialPort]::getportnames()
+
+═══════════════════════════════════════════════════════════════
+📞 SI NADA FUNCIONA
+═══════════════════════════════════════════════════════════════
+
+1. Verificar que la báscula funcione en otro software:
+   - Descargar PuTTY o Hercules
+   - Conectar al puerto COM
+   - Ver si llegan datos
+
+2. Si funciona en otro software:
+   - Anotar la configuración exacta (baudRate, etc.)
+   - Usar esa configuración en server.js
+
+3. Si NO funciona en ningún software:
+   - Problema de hardware/drivers
+   - Contactar fabricante de la báscula
+
+4. Revisar logs detallados:
+   - La consola muestra información muy detallada
+   - Usar /api/bascula/debug para más información
+
+═══════════════════════════════════════════════════════════════
+✅ VERIFICACIÓN DE ÉXITO
+═══════════════════════════════════════════════════════════════
+
+La API funciona correctamente cuando ve:
+
+🚀 API Báscula iniciada en http://localhost:3001
+📡 Intentando conectar con báscula en COM4...
+✓ Conexión establecida en puerto COM4 @ 9600 baud
+📡 Modo parser: raw
+
+Y cuando coloca peso en la báscula:
+
+╔═══════════════════════════════════════════════════════════╗
+║  📡 DATOS RECIBIDOS                                       ║
+╚═══════════════════════════════════════════════════════════╝
+📝 String UTF-8: "  12.50kg"
+✅ ¡PESO DETECTADO!: 12.5 kg
+
+═══════════════════════════════════════════════════════════════
+───────────────────────────────────────────────
+   La API ahora puede probar automáticamente diferentes
+   velocidades (baudRate) hasta encontrar la correcta.
+   
+   MÉTODO 1 - Desde navegador:
+   http://localhost:3001/api/bascula/probar-baudrates
+   (Hacer POST request)
+   
+   MÉTODO 2 - Desde PowerShell:
+   Invoke-WebRequest -Uri "http://localhost:3001/api/bascula/probar-baudrates" -Method POST
+
+
+5️⃣  CAMBIAR BAUDRATE MANUALMENTE
+───────────────────────────────────────────────
+   a) Editar server.js (línea ~23)
+   
+   b) Cambiar baudRate:
+      const PUERTO_CONFIG = {
+        path: 'COM3',
+        baudRate: 4800,  ← Probar: 4800, 9600, 19200
+        dataBits: 8,
+        parity: 'none',
+        stopBits: 1
+      };
+   
+   c) Guardar y reiniciar API
+
+
+6️⃣  VERIFICAR/CAMBIAR PUERTO COM
+───────────────────────────────────────────────
+   Usar endpoint nuevo para cambiar puerto en tiempo real:
+   
+   POST http://localhost:3001/api/bascula/configurar
+   Body (JSON):
+   {
+     "path": "COM4",
+     "baudRate": 9600
+   }
+
+
+7️⃣  DESCONECTAR Y RECONECTAR LA BÁSCULA
+───────────────────────────────────────────────
+   a) Desconectar cable USB de la báscula
+   b) Esperar 10 segundos
+   c) Reconectar cable USB
+   d) Verificar en Administrador de Dispositivos
+   e) Reiniciar API
+
+
+8️⃣  ACTUALIZAR/REINSTALAR DRIVERS USB-SERIAL
+───────────────────────────────────────────────
+   Si usa adaptador USB-Serial:
+   
+   a) Identificar el chip:
+      - Prolific PL2303
+      - FTDI FT232
+      - CH340/CH341
+   
+   b) Descargar driver actualizado del fabricante
+   
+   c) Desinstalar driver antiguo:
+      - Administrador de Dispositivos
+      - Click derecho en el puerto
+      - "Desinstalar dispositivo"
+   
+   d) Instalar driver nuevo
+   
+   e) Reiniciar computadora
+
+
+9️⃣  REINICIAR EL SERVICIO DE PUERTOS SERIALES
+───────────────────────────────────────────────
+   En PowerShell como Administrador:
+   
+   Get-Service | Where-Object {$_.Name -like "*serial*"}
+   Restart-Service -Name "Serial" -Force
+
+
+🔟  VERIFICAR CONFLICTOS DE HARDWARE
+───────────────────────────────────────────────
+   a) Administrador de Dispositivos
+   b) Ver → Mostrar dispositivos ocultos
+   c) Buscar dispositivos con triángulo amarillo (!)
+   d) Click derecho → Desinstalar dispositivos problemáticos
+   e) Acción → Buscar cambios de hardware
+
+
+═══════════════════════════════════════════════════════════════
+✅ VERIFICACIÓN RÁPIDA
+═══════════════════════════════════════════════════════════════
+
+Ejecute estos comandos en PowerShell para diagnóstico:
+
+# Ver puertos COM disponibles
+Get-WmiObject Win32_SerialPort | Select-Object DeviceID, Description
+
+# Ver procesos que puedan usar puerto serial
+Get-Process | Where-Object {$_.MainWindowTitle -like "*COM*" -or $_.ProcessName -like "*serial*"}
+
+# Verificar drivers USB
+Get-WmiObject Win32_PnPEntity | Where-Object {$_.Name -like "*USB*Serial*"}
+
+
+═══════════════════════════════════════════════════════════════
+🆕 NUEVA FUNCIONALIDAD - AUTO-DETECCIÓN
+═══════════════════════════════════════════════════════════════
+
+La API ahora incluye:
+
+✓ Auto-detección de baudRate correcto
+✓ Mejor logging de errores
+✓ Endpoint para cambiar configuración sin reiniciar
+✓ Prueba automática de velocidades comunes
+
+Velocidades que probará automáticamente:
+- 9600 (más común)
+- 4800 (básculas antiguas)
+- 19200 (básculas modernas)
+- 38400
+- 2400
+- 1200
+- 115200
+
+
+═══════════════════════════════════════════════════════════════
+📞 SI EL PROBLEMA PERSISTE
+═══════════════════════════════════════════════════════════════
+
+Proporcione la siguiente información:
+
+1. Marca y modelo de la báscula
+2. Tipo de conexión (USB directo o USB-Serial)
+3. Salida del comando:
+   Get-WmiObject Win32_SerialPort | Select-Object *
+4. Screenshot del Administrador de Dispositivos
+5. Qué programas tiene instalados que usen puertos seriales
+
+═══════════════════════════════════════════════════════════════

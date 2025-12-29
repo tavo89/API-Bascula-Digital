@@ -1,0 +1,28 @@
+{
+  "name": "api-bascula-usb",
+  "version": "1.0.0",
+  "description": "API para leer datos de báscula digital por puerto USB/Serial",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": [
+    "bascula",
+    "usb",
+    "serial",
+    "api"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@serialport/parser-byte-length": "^13.0.0",
+    "@serialport/parser-inter-byte-timeout": "^13.0.0",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "serialport": "^12.0.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

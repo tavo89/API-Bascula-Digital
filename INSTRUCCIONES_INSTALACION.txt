@@ -1,0 +1,423 @@
+═══════════════════════════════════════════════════════════════
+  INSTRUCCIONES DE INSTALACIÓN - API BÁSCULA DIGITAL USB
+═══════════════════════════════════════════════════════════════
+
+📋 REQUISITOS PREVIOS
+─────────────────────
+✓ Node.js v14 o superior
+✓ Báscula digital con conexión USB/Serial
+✓ Windows (o Linux/Mac con ajustes)
+
+═══════════════════════════════════════════════════════════════
+PASO 1: INSTALAR NODE.JS
+═══════════════════════════════════════════════════════════════
+
+1. Descargar Node.js:
+   👉 https://nodejs.org/
+   
+2. Ejecutar instalador con opciones predeterminadas
+
+3. Verificar instalación (abrir CMD o PowerShell):
+   node --version
+   npm --version
+
+═══════════════════════════════════════════════════════════════
+PASO 2: IDENTIFICAR PUERTO COM DE LA BÁSCULA
+═══════════════════════════════════════════════════════════════
+
+1. Conectar báscula al puerto USB
+
+2. Abrir "Administrador de Dispositivos":
+   - Presionar Windows + X
+   - Seleccionar "Administrador de Dispositivos"
+   
+3. Expandir "Puertos (COM y LPT)"
+
+4. Anotar el número de puerto, ejemplo:
+   ✓ USB Serial Port (COM3)
+   ✓ Prolific USB-to-Serial (COM4)
+   ✓ Communications Port (COM5)
+
+═══════════════════════════════════════════════════════════════
+PASO 3: INSTALAR DEPENDENCIAS
+═══════════════════════════════════════════════════════════════
+
+1. Abrir PowerShell o CMD
+
+2. Navegar a la carpeta del proyecto:
+   cd c:\Servicios\API_Bascula
+
+3. Instalar dependencias:
+   npm install
+
+   (Esto puede tardar 2-3 minutos)
+
+═══════════════════════════════════════════════════════════════
+PASO 4: CONFIGURAR EL PUERTO
+═══════════════════════════════════════════════════════════════
+
+1. Abrir el archivo: server.js
+
+2. Buscar la sección "CONFIG_BASCULA" (línea ~26)
+
+3. Modificar el puerto según su báscula:
+
+   const CONFIG_BASCULA = {
+     puerto: 'COM4',              ← Cambiar por su puerto (COM3, COM4, COM5...)
+     baudRate: 9600,              ← Velocidad (consultar manual báscula)
+     autoDetectarBaudRate: false, ← true = prueba automáticamente
+     dataBits: 8,
+     parity: 'none',
+     stopBits: 1
+   };
+
+VELOCIDADES COMUNES (baudRate):
+─────────────────────────────────
+- 9600   → Más común en básculas modernas
+- 4800   → Básculas antiguas
+- 19200  → Básculas de alta velocidad
+- 38400  → Básculas industriales
+- 2400   → Equipos muy antiguos
+
+💡 TIP: Si no está seguro del baudRate, configure:
+   autoDetectarBaudRate: true
+   
+   La API probará automáticamente todas las velocidades.
+
+═══════════════════════════════════════════════════════════════
+PASO 5: INICIAR LA API
+═══════════════════════════════════════════════════════════════
+
+OPCIÓN 1: Usar archivo batch (RECOMENDADO)
+──────────────────────────────────────────
+   Doble click en: iniciar_bascula.bat
+
+OPCIÓN 2: Comando manual en PowerShell/CMD
+──────────────────────────────────────────
+   npm start
+
+2. Debe ver algo como:
+   🚀 API Báscula iniciada en http://localhost:3001
+   📡 Intentando conectar con báscula en COM4...
+   ✓ Conexión establecida en puerto COM4 @ 9600 baud
+   📡 Modo parser: raw
+
+3. Si ve "Conexión establecida" → ¡ÉXITO!
+
+4. La consola mostrará datos detallados cuando la báscula envíe peso:
+   ╔═══════════════════════════════════════════════════════════╗
+   ║  📡 DATOS RECIBIDOS                                       ║
+   ╚═══════════════════════════════════════════════════════════╝
+   📝 String UTF-8: "  12.50kg"
+   🔢 Bytes decimales: 32 32 49 50 46 53 48 107 103
+   ✅ ¡PESO DETECTADO!: 12.5 kg
+
+═══════════════════════════════════════════════════════════════
+PASO 6: PROBAR LA API
+═══════════════════════════════════════════════════════════════
+
+1. Abrir navegador:
+   http://localhost:3001/api/bascula/peso
+
+2. Debe ver algo como:
+   {
+     "success": true,
+     "peso": 12.50,
+     "unidad": "kg",
+     "estable": true,
+     "timestamp": "2025-12-29T10:30:00.000Z"
+   }
+
+3. Si ve "success": true → ¡TODO FUNCIONA!
+
+═══════════════════════════════════════════════════════════════
+PASO 7: ABRIR MONITOR VISUAL (OPCIONAL)
+═══════════════════════════════════════════════════════════════
+
+1. Abrir en navegador:
+   file:///c:/Servicios/API_Bascula/monitor.html
+
+2. Verá el peso actualizado en tiempo real con interfaz gráfica
+
+═══════════════════════════════════════════════════════════════
+📡 ENDPOINTS PRINCIPALES DE LA API
+═══════════════════════════════════════════════════════════════
+
+LECTURA DE PESO:
+──────────────────
+GET  /api/bascula/peso           → Obtener peso actual
+GET  /api/bascula/status         → Estado de conexión
+GET  /api/bascula/puertos        → Listar puertos COM disponibles
+GET  /api/bascula/debug          → Ver datos RAW (diagnóstico)
+
+COMANDOS:
+──────────────────
+POST /api/bascula/tara           → Enviar comando de tara (cero)
+POST /api/bascula/solicitar-peso → Solicitar peso manualmente
+POST /api/bascula/reconectar     → Reconectar báscula
+
+CONFIGURACIÓN:
+──────────────────
+POST /api/bascula/configurar           → Cambiar puerto/baudRate
+POST /api/bascula/probar-baudrates     → Auto-detectar baudRate
+POST /api/bascula/cambiar-parser       → Cambiar modo de lectura
+POST /api/bascula/reconexion-automatica → Activar/desactivar reconexión
+
+═══════════════════════════════════════════════════════════════
+🔧 INTEGRACIÓN CON SISTEMAS EXTERNOS
+═══════════════════════════════════════════════════════════════
+
+DESDE PHP:
+──────────────────
+<?php
+function obtenerPeso() {
+    $url = 'http://localhost:3001/api/bascula/peso';
+    $json = file_get_contents($url);
+    $data = json_decode($json, true);
+    return $data['peso'];
+}
+?>
+
+DESDE JAVASCRIPT:
+──────────────────
+fetch('http://localhost:3001/api/bascula/peso')
+  .then(res => res.json())
+  .then(data => {
+    console.log('Peso:', data.peso, 'kg');
+    document.getElementById('peso').value = data.peso;
+  });
+
+DESDE EXCEL / VBA:
+──────────────────
+Set http = CreateObject("MSXML2.XMLHTTP")
+http.Open "GET", "http://localhost:3001/api/bascula/peso", False
+http.Send
+MsgBox "Peso: " & http.responseText
+
+═══════════════════════════════════════════════════════════════
+❗ SOLUCIÓN DE PROBLEMAS COMUNES
+═══════════════════════════════════════════════════════════════
+
+PROBLEMA 1: "Error code 31" o "Access Denied"
+────────────────────────────────────────────────────
+✓ Cerrar otros programas que usen el puerto:
+  - Hyperterminal, PuTTY, Tera Term
+  - Arduino IDE (Serial Monitor)
+  - Otra instancia de esta API
+  - Software del fabricante de la báscula
+
+✓ Ejecutar como Administrador:
+  - Click derecho en PowerShell/CMD
+  - "Ejecutar como Administrador"
+  - cd c:\Servicios\API_Bascula
+  - npm start
+
+✓ Ver solución completa en: SOLUCION_ERROR_31.txt
+
+PROBLEMA 2: La API no lee el peso
+────────────────────────────────────────────────────
+✓ Verificar que la báscula esté encendida
+✓ Revisar que el cable USB esté bien conectado
+✓ Probar diferentes baudRates:
+  POST http://localhost:3001/api/bascula/probar-baudrates
+
+✓ Ver datos RAW en consola (muy detallados):
+  La consola muestra TODOS los datos recibidos
+  
+✓ Ver datos RAW en navegador:
+  http://localhost:3001/api/bascula/debug
+
+PROBLEMA 3: Recibe datos pero no se interpreta el peso
+────────────────────────────────────────────────────
+✓ El sistema detecta automáticamente 8 formatos:
+  - Número simple: "12.50 kg"
+  - Con prefijo: "ST,GS, 12.50kg"
+  - Con signo: "+012.50"
+  - Toledo: "N   12.50 kg"
+  - Decimal genérico
+  - Enteros sin decimal
+  - Gramos (convertido a kg)
+  - BCD (Binary Coded Decimal)
+
+✓ Si aún no funciona, revise los logs detallados en consola
+✓ Use /api/bascula/debug para ver qué datos se reciben
+
+PROBLEMA 4: Báscula se desconecta constantemente
+────────────────────────────────────────────────────
+✓ Verificar cable USB (puede estar dañado)
+✓ Probar otro puerto USB de la computadora
+✓ Actualizar drivers USB-Serial:
+  - En Administrador de Dispositivos
+  - Click derecho en el puerto COM
+  - "Actualizar controlador"
+
+PROBLEMA 5: "Cannot find module 'serialport'"
+────────────────────────────────────────────────────
+✓ Instalar nuevamente:
+  npm install
+  
+✓ Si persiste, borrar node_modules e instalar de nuevo:
+  rmdir /s node_modules
+  npm install
+
+═══════════════════════════════════════════════════════════════
+🎯 CARACTERÍSTICAS AVANZADAS
+═══════════════════════════════════════════════════════════════
+
+AUTO-DETECCIÓN DE BAUDRATE:
+─────────────────────────────────
+En server.js, configurar:
+  autoDetectarBaudRate: true
+
+La API probará automáticamente: 9600, 4800, 19200, 38400, 2400
+
+RECONEXIÓN AUTOMÁTICA:
+─────────────────────────────────
+Por defecto está ACTIVADA. Si la báscula se desconecta,
+la API reintenta conectar cada 5 segundos.
+
+Para desactivar:
+POST /api/bascula/reconexion-automatica
+{"activar": false}
+
+MODOS DE PARSER:
+─────────────────────────────────
+- raw      → Lee byte por byte (RECOMENDADO, más compatible)
+- readline → Lee hasta encontrar \r\n
+- timeout  → Lee cuando hay pausa de 50ms
+
+Cambiar en tiempo real:
+POST /api/bascula/cambiar-parser
+{"modo": "readline"}
+
+═══════════════════════════════════════════════════════════════
+📁 ARCHIVOS DEL PROYECTO
+═══════════════════════════════════════════════════════════════
+
+server.js                      → Servidor principal de la API
+package.json                   → Dependencias Node.js
+iniciar_bascula.bat           → Iniciar API fácilmente (doble click)
+monitor.html                   → Monitor visual en tiempo real
+README.md                      → Documentación completa
+INSTRUCCIONES_INSTALACION.txt → Este archivo
+SOLUCION_ERROR_31.txt         → Solución de errores comunes
+
+═══════════════════════════════════════════════════════════════
+✅ ¡INSTALACIÓN COMPLETADA!
+═══════════════════════════════════════════════════════════════
+
+Para iniciar:
+  1. Doble click en: iniciar_bascula.bat
+  2. O ejecutar: npm start
+  3. API disponible en: http://localhost:3001
+
+Para integrar en su sistema:
+  - Ver sección "INTEGRACIÓN CON SISTEMAS EXTERNOS" arriba
+  - O consultar README.md para más ejemplos
+
+Soporte:
+  - Revisar logs en consola (muy detallados)
+  - Usar /api/bascula/debug para diagnóstico
+  - Consultar SOLUCION_ERROR_31.txt
+
+═══════════════════════════════════════════════════════════════
+     "peso": 0.00,
+     "unidad": "kg",
+     "estable": true,
+     "timestamp": "2025-12-27T10:30:00.000Z"
+   }
+
+3. Poner peso en la báscula y recargar
+   → El valor debe cambiar
+
+═══════════════════════════════════════════════════════════════
+PASO 7: INTEGRAR CON SU SISTEMA PHP
+═══════════════════════════════════════════════════════════════
+
+1. Abrir el archivo de ejemplo:
+   ejemplo_integracion_bascula.php
+
+2. En su navegador:
+   http://localhost/SS/ejemplo_integracion_bascula.php
+
+3. Probar los botones de la interfaz
+
+4. Copiar el código necesario a su sistema de ventas
+
+═══════════════════════════════════════════════════════════════
+🔧 SOLUCIÓN DE PROBLEMAS COMUNES
+═══════════════════════════════════════════════════════════════
+
+PROBLEMA: "Error: Puerto no encontrado"
+SOLUCIÓN:
+  - Verificar puerto COM en Administrador de Dispositivos
+  - Cerrar otros programas que usen el puerto
+  - Cambiar el cable USB o el puerto USB de la PC
+
+PROBLEMA: "Access Denied"
+SOLUCIÓN:
+  - Ejecutar PowerShell/CMD como Administrador
+  - Cerrar otros programas que usen el puerto serial
+
+PROBLEMA: "Datos no se actualizan"
+SOLUCIÓN:
+  - Verificar baudRate en el manual de la báscula
+  - Consultar formato de salida de datos
+  - Ajustar función procesarDatos() en server.js
+
+PROBLEMA: "API no inicia"
+SOLUCIÓN:
+  - Verificar que Node.js está instalado
+  - Ejecutar: npm install
+  - Verificar que puerto 3001 no esté ocupado
+
+═══════════════════════════════════════════════════════════════
+📞 CONFIGURACIONES POR MARCA DE BÁSCULA
+═══════════════════════════════════════════════════════════════
+
+TORREY:
+  baudRate: 9600
+  Formato: "   XX.XX kg"
+
+RHINO:
+  baudRate: 9600
+  Formato: "+XXXXX\r\n"
+
+EXCELL:
+  baudRate: 4800
+  Formato: "ST,GS,XX.XXkg"
+
+TOLEDO:
+  baudRate: 9600
+  Formato: Variable (consultar manual)
+
+═══════════════════════════════════════════════════════════════
+🚀 EJECUTAR AUTOMÁTICAMENTE AL INICIAR WINDOWS (OPCIONAL)
+═══════════════════════════════════════════════════════════════
+
+1. Instalar PM2 globalmente:
+   npm install -g pm2
+
+2. Configurar servicio:
+   pm2 start server.js --name api-bascula
+   pm2 startup
+   pm2 save
+
+3. La API se ejecutará automáticamente al iniciar Windows
+
+═══════════════════════════════════════════════════════════════
+✓ VERIFICACIÓN FINAL
+═══════════════════════════════════════════════════════════════
+
+□ Node.js instalado y funcionando
+□ Dependencias instaladas (npm install)
+□ Puerto COM identificado correctamente
+□ server.js configurado con puerto correcto
+□ API iniciada (npm start)
+□ Conexión establecida con báscula
+□ Peso se lee correctamente en navegador
+□ Ejemplo PHP funciona correctamente
+
+¡Su API de báscula está lista para usar!
+
+═══════════════════════════════════════════════════════════════
