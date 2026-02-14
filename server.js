@@ -79,6 +79,59 @@ let reconexionAutomatica = true; // Controlar si se debe reconectar automáticam
 let cierreIntencional = false; // Flag para cierres intencionales
 
 /**
+ * Registrar errores relevantes para diagnóstico
+ */
+function registrarError(origen, error) {
+  const detalle = error && error.message ? error.message : error || 'Error desconocido';
+  const marcaTiempo = new Date().toISOString();
+  ultimoError = `[${marcaTiempo}] ${origen}: ${detalle}`;
+  console.error(`❌ [${origen}]`, detalle);
+}
+
+/**
+ * Enviar comandos al puerto serial con manejo de errores y bitácora
+ */
+function enviarComandoSeguro(comando, descripcion = 'Comando') {
+  return new Promise((resolve, reject) => {
+    if (!port || !port.isOpen) {
+      const error = new Error('Puerto serial no está abierto');
+      registrarError(descripcion, error);
+      return reject(error);
+    }
+
+    console.log(`📤 [${descripcion}] -> ${JSON.stringify(comando)}`);
+    port.write(comando, (err) => {
+      if (err) {
+        registrarError(descripcion, err);
+        return reject(err);
+      }
+      console.log(`✓ [${descripcion}] enviado correctamente`);
+      resolve();
+    });
+  });
+}
+
+/**
+ * Secuencia estándar de activación de báscula
+ */
+function enviarComandosActivacion() {
+  const comandosIniciales = [
+    { delay: 0, comando: 'W\r\n', descripcion: 'Activación W (Weight)' },
+    { delay: 500, comando: 'P\r\n', descripcion: 'Activación P (Print)' },
+    { delay: 1000, comando: 'S\r\n', descripcion: 'Activación S (Send)' },
+    { delay: 1500, comando: '\r\n', descripcion: 'Activación Enter' }
+  ];
+
+  comandosIniciales.forEach(({ delay, comando, descripcion }) => {
+    setTimeout(() => {
+      enviarComandoSeguro(comando, descripcion).catch(() => {
+        // Error ya registrado por enviarComandoSeguro
+      });
+    }, delay);
+  });
+}
+
+/**
  * Cerrar puerto de forma segura
  */
 function cerrarPuertoSeguro() {
@@ -93,7 +146,7 @@ function cerrarPuertoSeguro() {
         console.log('🔌 Cerrando puerto serial...');
         port.close((err) => {
           if (err) {
-            console.log('⚠️  Error al cerrar puerto:', err.message);
+            registrarError('Cerrar puerto', err);
           } else {
             console.log('✓ Puerto cerrado correctamente');
           }
@@ -105,7 +158,7 @@ function cerrarPuertoSeguro() {
         resolve();
       }
     } catch (e) {
-      console.log('⚠️  Excepción al cerrar puerto:', e.message);
+      registrarError('Cerrar puerto (excepción)', e);
       port = null;
       resolve();
     }
@@ -167,14 +220,7 @@ async function inicializarBascula() {
       // Enviar comando para solicitar peso (algunas básculas lo necesitan)
       setTimeout(() => {
         console.log('📤 Enviando comandos de activación a la báscula...');
-        try {
-          port.write('W\r\n'); // Comando común "Weight"
-          setTimeout(() => port.write('P\r\n'), 500); // "Print"
-          setTimeout(() => port.write('S\r\n'), 1000); // "Send"
-          setTimeout(() => port.write('\r\n'), 1500); // Enter simple
-        } catch (e) {
-          console.log('No se pudo enviar comandos:', e.message);
-        }
+        enviarComandosActivacion();
       }, 1000);
     });
 
@@ -283,6 +329,7 @@ async function inicializarBascula() {
         console.log('📦 [Parser ReadLine]:', dataStr);
         guardarEnBuffer(dataStr);
       });
+      parser.on('error', (error) => registrarError('Parser ReadLine', error));
     } else if (modoParser === 'timeout') {
       // Lee datos cuando hay pausa de 50ms entre bytes
       parser = port.pipe(new InterByteTimeoutParser({ interval: 50 }));
@@ -291,12 +338,12 @@ async function inicializarBascula() {
         console.log('📦 [Parser Timeout]:', dataStr);
         guardarEnBuffer(dataStr);
       });
+      parser.on('error', (error) => registrarError('Parser Timeout', error));
     }
 
     port.on('error', (err) => {
-      const errorMsg = err.message;
-      ultimoError = errorMsg;
-      console.error('❌ Error en puerto serial:', errorMsg);
+      registrarError('Puerto serial', err);
+      const errorMsg = err && err.message ? err.message : String(err);
       
       // Error 31 = Puerto ocupado o configuración incorrecta
       if (errorMsg.includes('error code 31') || errorMsg.includes('Access denied')) {
@@ -311,7 +358,10 @@ async function inicializarBascula() {
       intentandoReconectar = false;
     });
 
-    port.on('close', () => {
+    port.on('close', (err) => {
+      if (err) {
+        registrarError('Cierre de puerto', err);
+      }
       console.log('🔌 Conexión cerrada');
       conectado = false;
       intentandoReconectar = false;
@@ -340,8 +390,7 @@ async function inicializarBascula() {
     // Abrir el puerto
     port.open((err) => {
       if (err) {
-        console.error('❌ Error al abrir puerto:', err.message);
-        ultimoError = err.message;
+        registrarError('Apertura de puerto', err);
         conectado = false;
         intentandoReconectar = false;
         
@@ -352,8 +401,7 @@ async function inicializarBascula() {
     });
 
   } catch (error) {
-    console.error('❌ Error al inicializar báscula:', error.message);
-    ultimoError = error.message;
+    registrarError('Inicializar báscula', error);
     conectado = false;
     intentandoReconectar = false;
     
@@ -597,7 +645,7 @@ app.post('/api/bascula/limpiar-buffer', (req, res) => {
  * POST /api/bascula/solicitar-peso
  * Enviar comando a la báscula para solicitar peso
  */
-app.post('/api/bascula/solicitar-peso', (req, res) => {
+app.post('/api/bascula/solicitar-peso', async (req, res) => {
   if (!conectado || !port) {
     return res.status(503).json({
       success: false,
@@ -609,19 +657,13 @@ app.post('/api/bascula/solicitar-peso', (req, res) => {
   const comandoEnviar = comando || 'W\r\n'; // Comando por defecto
 
   try {
-    port.write(comandoEnviar, (err) => {
-      if (err) {
-        return res.status(500).json({
-          success: false,
-          error: err.message
-        });
-      }
-      res.json({ 
-        success: true, 
-        mensaje: `Comando enviado: ${JSON.stringify(comandoEnviar)}` 
-      });
+    await enviarComandoSeguro(comandoEnviar, 'Endpoint solicitar-peso');
+    res.json({
+      success: true,
+      mensaje: `Comando enviado: ${JSON.stringify(comandoEnviar)}`
     });
   } catch (error) {
+    registrarError('Configurar puerto', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -743,6 +785,7 @@ app.post('/api/bascula/configurar', (req, res) => {
       nuevaConfig: PUERTO_CONFIG
     });
   } catch (error) {
+    registrarError('Listar puertos', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -778,7 +821,7 @@ app.post('/api/bascula/probar-baudrates', async (req, res) => {
  * POST /api/bascula/tara
  * Enviar comando de tara (cero) a la báscula
  */
-app.post('/api/bascula/tara', (req, res) => {
+app.post('/api/bascula/tara', async (req, res) => {
   if (!conectado || !port) {
     return res.status(503).json({
       success: false,
@@ -787,17 +830,10 @@ app.post('/api/bascula/tara', (req, res) => {
   }
 
   try {
-    // Comando común de tara (ajustar según fabricante)
-    port.write('T\r\n', (err) => {
-      if (err) {
-        return res.status(500).json({
-          success: false,
-          error: err.message
-        });
-      }
-      res.json({ success: true, mensaje: 'Comando de tara enviado' });
-    });
+    await enviarComandoSeguro('T\r\n', 'Endpoint tara');
+    res.json({ success: true, mensaje: 'Comando de tara enviado' });
   } catch (error) {
+      registrarError('Endpoint tara', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -885,7 +921,7 @@ function cerrarPuertoSincrono() {
       port = null;
       console.log('✓ Puerto cerrado síncronamente');
     } catch (e) {
-      console.log('⚠️  Error al forzar cierre:', e.message);
+      registrarError('Cerrar puerto síncrono', e);
       port = null;
     }
   }
@@ -912,7 +948,7 @@ async function cerrarAplicacion(signal) {
     ]);
     console.log('✓ Puerto serial liberado correctamente');
   } catch (error) {
-    console.error('❌ Error al liberar puerto:', error.message);
+    registrarError('Cerrar aplicación', error);
     cerrarPuertoSincrono();
   }
   
@@ -949,12 +985,15 @@ process.on('beforeExit', (code) => {
 
 // Capturar errores no manejados
 process.on('uncaughtException', (error) => {
+  registrarError('uncaughtException', error);
   console.error('❌ Error no manejado:', error);
   cerrarPuertoSincrono();
   process.exit(1);
 });
 
 process.on('unhandledRejection', (reason, promise) => {
+  const detalle = reason instanceof Error ? reason : new Error(String(reason));
+  registrarError('unhandledRejection', detalle);
   console.error('❌ Promise rechazada no manejada:', reason);
   cerrarPuertoSincrono();
   process.exit(1);
